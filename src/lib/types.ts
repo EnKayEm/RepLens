@@ -3,6 +3,7 @@
 export type LoadUnit = 'kg' | 'plates' | 'bw_plus';
 export type MealSource = 'ai_photo' | 'ai_suggestion' | 'barcode' | 'favorite' | 'manual';
 export type Gender = 'male' | 'female' | 'other';
+export type BiologicalSex = 'male' | 'female';
 
 export interface DietaryPreferences {
   disliked_foods: string[];
@@ -15,6 +16,8 @@ export interface UserProfile {
   user_id: string;
   display_name: string | null;
   height_cm: number | null;
+  sex?: BiologicalSex | null;
+  birth_year?: number | null;
   birth_date: string | null;
   gender: Gender | null;
   kcal_target: number | null;
@@ -187,4 +190,42 @@ export interface OpenFoodFactsProduct {
   per100g: MacroTotals;
   servingGrams: number | null;
   servingLabel: string | null;
+}
+
+/* --------------------- Stage 3: Body Metrics & Analytics ------------------- */
+
+export interface BodyMetric {
+  id: string;
+  user_id: string;
+  measured_date: string;
+  measured_at?: string;
+  weight_kg: number | null;
+  neck_cm: number | null;
+  waist_cm: number | null;
+  hips_cm: number | null;
+  chest_cm: number | null;
+  bicep_cm: number | null;
+  biceps_cm?: number | null;
+  thigh_cm: number | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface AiWeeklyReportData {
+  headline: string;
+  overall_score: number;
+  training_review: string;
+  nutrition_and_body_review: string;
+  action_items: string[];
+  motivation_note: string;
+}
+
+export interface AiWeeklyReportRow {
+  id: string;
+  user_id: string;
+  week_start: string;
+  week_end: string;
+  model: string;
+  report_json: AiWeeklyReportData;
+  created_at: string;
 }

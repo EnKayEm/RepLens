@@ -41,6 +41,8 @@ create table if not exists public.user_profile (
   user_id              uuid primary key references auth.users (id) on delete cascade,
   display_name         text,
   height_cm            numeric(5,1) check (height_cm is null or height_cm between 80 and 260),
+  sex                  text not null default 'male' check (sex in ('male', 'female')),
+  birth_year           integer check (birth_year is null or birth_year between 1900 and 2100),
   birth_date           date,
   gender               public.gender,
   kcal_target          integer check (kcal_target is null or kcal_target between 0 and 10000),
@@ -192,20 +194,52 @@ create index if not exists workout_sets_exercise_idx on public.workout_sets (use
 -- 6. body_metrics (Stage 3)
 -- =============================================================================
 create table if not exists public.body_metrics (
-  id           uuid primary key default gen_random_uuid(),
-  user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  measured_at  date not null default current_date,
-  weight_kg    numeric(5,2) check (weight_kg is null or weight_kg between 20 and 400),
-  waist_cm     numeric(5,1) check (waist_cm is null or waist_cm between 30 and 250),
-  neck_cm      numeric(5,1) check (neck_cm is null or neck_cm between 15 and 80),
-  chest_cm     numeric(5,1) check (chest_cm is null or chest_cm between 40 and 250),
-  biceps_cm    numeric(5,1) check (biceps_cm is null or biceps_cm between 10 and 80),
-  thigh_cm     numeric(5,1) check (thigh_cm is null or thigh_cm between 20 and 120),
-  notes        text,
-  created_at   timestamptz not null default now()
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  measured_date  date not null default current_date,
+  measured_at    date not null default current_date,
+  weight_kg      numeric(5,2) check (weight_kg is null or weight_kg between 20 and 400),
+  neck_cm        numeric(5,1) check (neck_cm is null or neck_cm between 15 and 80),
+  waist_cm       numeric(5,1) check (waist_cm is null or waist_cm between 30 and 250),
+  hips_cm        numeric(5,1) check (hips_cm is null or hips_cm between 40 and 250),
+  chest_cm       numeric(5,1) check (chest_cm is null or chest_cm between 40 and 250),
+  bicep_cm       numeric(5,1) check (bicep_cm is null or bicep_cm between 10 and 80),
+  biceps_cm      numeric(5,1) check (biceps_cm is null or biceps_cm between 10 and 80),
+  thigh_cm       numeric(5,1) check (thigh_cm is null or thigh_cm between 20 and 120),
+  notes          text,
+  created_at     timestamptz not null default now()
 );
 
-create index if not exists body_metrics_user_date_idx on public.body_metrics (user_id, measured_at desc);
+create or replace function public.sync_body_metrics_columns()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.measured_date is not null then
+    new.measured_at := new.measured_date;
+  elsif new.measured_at is not null then
+    new.measured_date := new.measured_at;
+  else
+    new.measured_date := current_date;
+    new.measured_at := current_date;
+  end if;
+
+  if new.bicep_cm is not null then
+    new.biceps_cm := new.bicep_cm;
+  elsif new.biceps_cm is not null then
+    new.bicep_cm := new.biceps_cm;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_sync_body_metrics_columns on public.body_metrics;
+create trigger trg_sync_body_metrics_columns
+  before insert or update on public.body_metrics
+  for each row execute function public.sync_body_metrics_columns();
+
+create index if not exists body_metrics_user_date_idx on public.body_metrics (user_id, measured_date desc);
 
 -- =============================================================================
 -- 7. meals & favorite_meals (Stage 2)
@@ -264,6 +298,22 @@ create index if not exists ai_usage_logs_user_created_idx
   on public.ai_usage_logs (user_id, created_at desc);
 
 -- =============================================================================
+-- 9. ai_weekly_reports (Stage 3 persisted AI Coach weekly summaries)
+-- =============================================================================
+create table if not exists public.ai_weekly_reports (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  week_start   date not null,
+  week_end     date not null,
+  model        text not null,
+  report_json  jsonb not null,
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists ai_weekly_reports_user_created_idx
+  on public.ai_weekly_reports (user_id, created_at desc);
+
+-- =============================================================================
 -- Row Level Security
 -- =============================================================================
 alter table public.user_profile       enable row level security;
@@ -276,6 +326,7 @@ alter table public.body_metrics       enable row level security;
 alter table public.meals              enable row level security;
 alter table public.favorite_meals     enable row level security;
 alter table public.ai_usage_logs      enable row level security;
+alter table public.ai_weekly_reports  enable row level security;
 
 -- Generic "owner only" policies for every user-owned table.
 do $$
@@ -284,7 +335,8 @@ declare
 begin
   foreach t in array array[
     'user_profile', 'workout_templates', 'template_exercises', 'workouts',
-    'workout_sets', 'body_metrics', 'meals', 'favorite_meals', 'ai_usage_logs'
+    'workout_sets', 'body_metrics', 'meals', 'favorite_meals',
+    'ai_usage_logs', 'ai_weekly_reports'
   ]
   loop
     execute format('drop policy if exists "%1$s_select_own" on public.%1$I', t);
@@ -377,4 +429,4 @@ with (security_invoker = true) as
   select distinct on (user_id) user_id, measured_at, weight_kg
   from public.body_metrics
   where weight_kg is not null
-  order by user_id, measured_at desc, created_at desc;
+  order by user_id, measured_date desc, created_at desc;

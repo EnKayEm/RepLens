@@ -1,12 +1,18 @@
 // =============================================================================
 // RepLens — Supabase Edge Function: ai-nutrition (Deno)
-// Proxies requests to Google Gemini 2.5 Flash using Structured Outputs so that
-// GEMINI_API_KEY remains strictly server-side and never enters the iOS .ipa.
+// Proxies requests to Google Gemini (default: gemini-3.5-flash-lite) using
+// Structured Outputs so that GEMINI_API_KEY remains strictly server-side and
+// never enters the iOS .ipa.
+// Actions: analyze_meal | suggest_meals | weekly_report
 // =============================================================================
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL =
+  (Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite')
+    .trim()
+    .replace(/^models\//i, '') || 'gemini-3.5-flash-lite';
+
 const MAX_IMAGE_BYTES = Math.round(1.5 * 1024 * 1024); // ~1.5 MB binary image cap
 const MAX_REQUEST_CHARS = 2_600_000; // guards raw JSON body size
 
@@ -116,6 +122,47 @@ const SUGGEST_MEALS_SCHEMA = {
   required: ['suggestions'],
 };
 
+const WEEKLY_REPORT_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    headline: {
+      type: 'STRING',
+      description: 'Zwięzły, konkretny nagłówek podsumowujący minione 7 dni (1 zdanie po polsku).',
+    },
+    overall_score: {
+      type: 'INTEGER',
+      description: 'Ocena tygodnia w skali od 1 do 10.',
+    },
+    training_review: {
+      type: 'STRING',
+      description:
+        'Rzeczowa analiza treningu: zrealizowana liczba sesji, objętość, progresja oraz wskazanie niedotrenowanych lub przeciążonych partii mięśniowych z heatmapy.',
+    },
+    nutrition_and_body_review: {
+      type: 'STRING',
+      description:
+        'Rzeczowa ocena realizacji kalorii i białka względem celu oraz korelacja ze zmianą 7-dniowej średniej wagi i obwodu talii.',
+    },
+    action_items: {
+      type: 'ARRAY',
+      description: 'Dokładnie 3 konkretne, mierzalne zalecenia do wdrożenia w kolejnym tygodniu.',
+      items: { type: 'STRING' },
+    },
+    motivation_note: {
+      type: 'STRING',
+      description: 'Jedno krótkie, motywujące zdanie zamykające raport bez zbędnego patosu.',
+    },
+  },
+  required: [
+    'headline',
+    'overall_score',
+    'training_review',
+    'nutrition_and_body_review',
+    'action_items',
+    'motivation_note',
+  ],
+};
+
 /* ----------------------------- Request Types ------------------------------ */
 
 interface AnalyzeMealPayload {
@@ -146,7 +193,12 @@ interface SuggestMealsPayload {
   dietaryPreferences?: DietaryPreferencesInput;
 }
 
-type RequestPayload = AnalyzeMealPayload | SuggestMealsPayload;
+interface WeeklyReportPayload {
+  action: 'weekly_report';
+  summary: Record<string, unknown>;
+}
+
+type RequestPayload = AnalyzeMealPayload | SuggestMealsPayload | WeeklyReportPayload;
 
 /* ------------------------------ Gemini Caller ----------------------------- */
 
@@ -184,15 +236,19 @@ async function callGemini(params: {
         },
       }),
     });
-  } catch {
+  } catch (err) {
+    console.error('FETCH THREW:', err);
     return {
       ok: false,
       status: 502,
-      message: 'Nie udało się połączyć z usługą Google Gemini. Sprawdź połączenie i spróbuj ponownie.',
+      message: `Błąd połączenia z Gemini: ${String(err)}`,
     };
   }
 
   if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    console.error('GEMINI HTTP ERROR:', response.status, endpoint, errText);
+
     if (response.status === 429) {
       return {
         ok: false,
@@ -201,21 +257,17 @@ async function callGemini(params: {
           'Przekroczono darmowy limit zapytań Gemini API (Free Tier). Odczekaj około 60 sekund i spróbuj ponownie.',
       };
     }
-    if (response.status === 400 || response.status === 403) {
-      const errBody = await response.text().catch(() => '');
-      const keyProblem = /api[_ -]?key/i.test(errBody);
+    if ((response.status === 400 || response.status === 403) && /api[_ -]?key/i.test(errText)) {
       return {
         ok: false,
         status: response.status,
-        message: keyProblem
-          ? 'Nieprawidłowy klucz GEMINI_API_KEY w sekretach Supabase Edge Function.'
-          : 'Żądanie zostało odrzucone przez Gemini API. Spróbuj użyć mniejszego zdjęcia lub doprecyzować opis.',
+        message: 'Nieprawidłowy klucz GEMINI_API_KEY w sekretach Supabase Edge Function.',
       };
     }
     return {
       ok: false,
       status: 502,
-      message: `Usługa Gemini AI jest chwilowo niedostępna (kod ${response.status}). Spróbuj ponownie za chwilę.`,
+      message: `Gemini ${response.status}: ${errText.slice(0, 300)}`,
     };
   }
 
@@ -232,7 +284,8 @@ async function callGemini(params: {
 
   try {
     return { ok: true, data: JSON.parse(rawText) };
-  } catch {
+  } catch (err) {
+    console.error('GEMINI JSON PARSE ERROR:', err, rawText.slice(0, 300));
     return {
       ok: false,
       status: 502,
@@ -373,13 +426,12 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: result.message }, result.status);
     }
 
-    // Best-effort AI usage log (RLS authenticated as caller)
     await supabase
       .from('ai_usage_logs')
       .insert({ user_id: user.id, action: 'analyze_meal', model: GEMINI_MODEL })
       .then(() => undefined, () => undefined);
 
-    return jsonResponse({ data: result.data });
+    return jsonResponse({ data: result.data, model: GEMINI_MODEL });
   }
 
   if (body.action === 'suggest_meals') {
@@ -440,8 +492,52 @@ Deno.serve(async (req: Request) => {
       .insert({ user_id: user.id, action: 'suggest_meals', model: GEMINI_MODEL })
       .then(() => undefined, () => undefined);
 
-    return jsonResponse({ data: result.data });
+    return jsonResponse({ data: result.data, model: GEMINI_MODEL });
   }
 
-  return jsonResponse({ error: 'Nieznana akcja (dozwolone: analyze_meal, suggest_meals).' }, 400);
+  if (body.action === 'weekly_report') {
+    if (!body.summary || typeof body.summary !== 'object') {
+      return jsonResponse({ error: 'Brak danych podsumowania tygodnia (summary).' }, 400);
+    }
+
+    const systemInstruction = [
+      'Jesteś konkretnym, rzeczowym polskim trenerem przygotowania motorycznego i dietetykiem sportowym.',
+      'Nie lej wody i nie powtarzaj ogólników — odwołuj się bezpośrednio do liczb z przekazanego JSON-a ostatnich 7 dni (oraz porównania z poprzednimi 7 dniami).',
+      'W polu "overall_score" wystaw uczciwą ocenę tygodnia od 1 do 10.',
+      'W polu "training_review" (2–4 zdania) oceń zrealizowane treningi, łączny tonaż/serie oraz wskaż konkretnie zaniedbane lub niedotrenowane partie mięśniowe z rozkładu serii (np. poniżej 6–10 serii tygodniowo) oraz pochwal najlepsze progresje.',
+      'W polu "nutrition_and_body_review" (2–4 zdania) oceń regularność logowania diety, średnie dzienne spożycie kalorii i białka względem celów oraz skoreluj to ze zmianą 7-dniowej średniej wagi i obwodu talii.',
+      'W tablicy "action_items" podaj DOKŁADNIE 3 krótkie, konkretne i mierzalne zadania do wdrożenia w nadchodzącym tygodniu (np. "+3 serie na dwugłowe ud", "Domknij średnio >=160 g białka dziennie").',
+      'Wszystkie pola zwracaj wyłącznie po polsku.',
+    ].join('\n');
+
+    const promptText = `Oto zagregowane dane treningowe, żywieniowe i sylwetkowe użytkownika z ostatnich 7 dni:\n${JSON.stringify(
+      body.summary,
+      null,
+      2,
+    )}\nPrzygotuj tygodniowy raport trenera AI.`;
+
+    const result = await callGemini({
+      apiKey: geminiApiKey,
+      systemInstruction,
+      parts: [{ text: promptText }],
+      responseSchema: WEEKLY_REPORT_SCHEMA,
+      temperature: 0.4,
+    });
+
+    if (!result.ok) {
+      return jsonResponse({ error: result.message }, result.status);
+    }
+
+    await supabase
+      .from('ai_usage_logs')
+      .insert({ user_id: user.id, action: 'weekly_report', model: GEMINI_MODEL })
+      .then(() => undefined, () => undefined);
+
+    return jsonResponse({ data: result.data, model: GEMINI_MODEL });
+  }
+
+  return jsonResponse(
+    { error: 'Nieznana akcja (dozwolone: analyze_meal, suggest_meals, weekly_report).' },
+    400,
+  );
 });

@@ -6,12 +6,15 @@ import type {
   AiAnalyzedMeal,
   AiConfidence,
   AiMealSuggestion,
+  AiWeeklyReportData,
   DietaryPreferences,
   MacroTotals,
   MealSource,
   OpenFoodFactsProduct,
   UserProfile,
 } from '@/lib/types';
+
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 /* -------------------------------- Defaults -------------------------------- */
 
@@ -204,7 +207,9 @@ export async function compressMealPhoto(
 
 /* -------------------- Supabase Edge Function: ai-nutrition ---------------- */
 
-async function callAiNutritionEdge<T>(payload: Record<string, unknown>): Promise<T> {
+async function callAiNutritionEdgeWithMeta<T>(
+  payload: Record<string, unknown>,
+): Promise<{ data: T; model: string }> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -235,7 +240,7 @@ async function callAiNutritionEdge<T>(payload: Record<string, unknown>): Promise
   }
 
   const json = (await response.json().catch(() => null)) as
-    | { data?: T; error?: string; message?: string }
+    | { data?: T; model?: string; error?: string; message?: string }
     | null;
 
   if (!response.ok || !json?.data) {
@@ -246,7 +251,15 @@ async function callAiNutritionEdge<T>(payload: Record<string, unknown>): Promise
     );
   }
 
-  return json.data;
+  return {
+    data: json.data,
+    model: typeof json.model === 'string' && json.model ? json.model : DEFAULT_GEMINI_MODEL,
+  };
+}
+
+async function callAiNutritionEdge<T>(payload: Record<string, unknown>): Promise<T> {
+  const res = await callAiNutritionEdgeWithMeta<T>(payload);
+  return res.data;
 }
 
 export async function analyzeMealWithAi(params: {
@@ -278,6 +291,16 @@ export async function suggestMealsWithAi(params: {
     dietaryPreferences: params.dietaryPreferences,
   });
   return result.suggestions ?? [];
+}
+
+export async function generateWeeklyReportWithAi(
+  summary: Record<string, unknown>,
+): Promise<{ report: AiWeeklyReportData; model: string }> {
+  const res = await callAiNutritionEdgeWithMeta<AiWeeklyReportData>({
+    action: 'weekly_report',
+    summary,
+  });
+  return { report: res.data, model: res.model };
 }
 
 /* -------------------------- Open Food Facts Client ------------------------ */

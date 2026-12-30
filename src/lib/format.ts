@@ -58,8 +58,8 @@ export function formatGhost(unit: LoadUnit, load: number | null, reps: number | 
 
 /** Accepts both "12,5" (Polish keypad) and "12.5". Returns null for empty / invalid input. */
 export function parseDecimal(text: string): number | null {
-  const normalized = text.trim().replace(',', '.');
-  if (normalized === '') return null;
+  const normalized = text.trim().replace(/,/g, '.');
+  if (normalized === '' || normalized === '.') return null;
   const value = Number.parseFloat(normalized);
   return Number.isFinite(value) ? value : null;
 }

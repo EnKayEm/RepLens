@@ -272,7 +272,7 @@ function AiMealAnalyzerBody({
             <Text className="text-xs text-zinc-500">
               {analysis
                 ? 'Sprawdź składniki, dopasuj porcję i zapisz'
-                : 'Gemini 2.5 Flash · zdjęcie, opis lub oba naraz'}
+                : 'Gemini 3.5 Flash Lite · zdjęcie, opis lub oba naraz'}
             </Text>
           </View>
         </View>

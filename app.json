@@ -10,7 +10,7 @@
     "backgroundColor": "#09090b",
     "ios": {
       "bundleIdentifier": "com.local.replens",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "supportsTablet": false,
       "requireFullScreen": true,
       "infoPlist": {
