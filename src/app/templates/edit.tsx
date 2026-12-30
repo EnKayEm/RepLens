@@ -8,13 +8,12 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import { ExercisePickerModal } from '@/components/ExercisePickerModal';
 import { Header } from '@/components/Header';
-import { Badge, Button, Card, EmptyState, Input, LoadingView, Stepper } from '@/components/ui';
+import { Badge, BareInput, Button, Card, EmptyState, Input, LoadingView, Stepper } from '@/components/ui';
 import { generateKey, parseInteger, sanitizeIntegerInput, unitShort } from '@/lib/format';
 import { hapticSelection, hapticSuccess, hapticWarning } from '@/lib/haptics';
 import { describeError, supabase } from '@/lib/supabase';
@@ -391,27 +390,27 @@ export default function EditTemplateScreen() {
                 <View className="flex-1 gap-1">
                   <Text className="text-xs font-medium text-zinc-400">Zakres powtórzeń (od – do)</Text>
                   <View className="flex-row items-center gap-2">
-                    <TextInput
-                      value={item.repsMin}
-                      onChangeText={(t) => updateItem(item.key, { repsMin: sanitizeIntegerInput(t, 2) })}
-                      placeholder="8"
-                      placeholderTextColor={colors.textDim}
-                      keyboardType="number-pad"
-                      keyboardAppearance="dark"
-                      selectionColor={colors.accent}
-                      className="h-11 flex-1 rounded-xl border border-zinc-800 bg-zinc-950 text-center text-base font-bold text-zinc-50"
-                    />
+                    <View className="h-11 flex-1 justify-center rounded-xl border border-zinc-800 bg-zinc-950 px-2">
+                      <BareInput
+                        value={item.repsMin}
+                        onChangeText={(t) => updateItem(item.key, { repsMin: sanitizeIntegerInput(t, 2) })}
+                        placeholder="8"
+                        keyboardType="number-pad"
+                        fontSize={16}
+                        className="w-full text-center font-bold"
+                      />
+                    </View>
                     <Text className="text-base font-bold text-zinc-500">–</Text>
-                    <TextInput
-                      value={item.repsMax}
-                      onChangeText={(t) => updateItem(item.key, { repsMax: sanitizeIntegerInput(t, 2) })}
-                      placeholder="12"
-                      placeholderTextColor={colors.textDim}
-                      keyboardType="number-pad"
-                      keyboardAppearance="dark"
-                      selectionColor={colors.accent}
-                      className="h-11 flex-1 rounded-xl border border-zinc-800 bg-zinc-950 text-center text-base font-bold text-zinc-50"
-                    />
+                    <View className="h-11 flex-1 justify-center rounded-xl border border-zinc-800 bg-zinc-950 px-2">
+                      <BareInput
+                        value={item.repsMax}
+                        onChangeText={(t) => updateItem(item.key, { repsMax: sanitizeIntegerInput(t, 2) })}
+                        placeholder="12"
+                        keyboardType="number-pad"
+                        fontSize={16}
+                        className="w-full text-center font-bold"
+                      />
+                    </View>
                   </View>
                 </View>
               </View>

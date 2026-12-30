@@ -48,9 +48,9 @@ create table if not exists public.user_profile (
   carbs_target         integer check (carbs_target is null or carbs_target >= 0),
   fat_target           integer check (fat_target is null or fat_target >= 0),
   weekly_workout_goal  smallint not null default 3 check (weekly_workout_goal between 0 and 14),
-  -- Free-form preferences for the future AI meal advisor, e.g.
-  -- {"disliked": ["brokuły"], "allergies": ["orzechy"], "diet": "high_protein", "notes": "..."}
-  dietary_preferences  jsonb not null default '{"disliked": [], "allergies": [], "preferences": []}'::jsonb,
+  -- Structured preferences for the Stage 2 AI meal advisor:
+  -- {"disliked_foods": ["brokuły"], "allergies": ["orzechy"], "kitchen_equipment": ["Air Fryer"], "diet_notes": "..."}
+  dietary_preferences  jsonb not null default '{"disliked_foods": [], "allergies": [], "kitchen_equipment": [], "diet_notes": ""}'::jsonb,
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now()
 );
@@ -250,6 +250,20 @@ create table if not exists public.favorite_meals (
 create index if not exists favorite_meals_user_idx on public.favorite_meals (user_id, use_count desc);
 
 -- =============================================================================
+-- 8. ai_usage_logs (Stage 2 AI quota & usage tracking)
+-- =============================================================================
+create table if not exists public.ai_usage_logs (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  action      text not null check (char_length(action) between 1 and 64),
+  model       text not null check (char_length(model) between 1 and 80),
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists ai_usage_logs_user_created_idx
+  on public.ai_usage_logs (user_id, created_at desc);
+
+-- =============================================================================
 -- Row Level Security
 -- =============================================================================
 alter table public.user_profile       enable row level security;
@@ -261,6 +275,7 @@ alter table public.workout_sets       enable row level security;
 alter table public.body_metrics       enable row level security;
 alter table public.meals              enable row level security;
 alter table public.favorite_meals     enable row level security;
+alter table public.ai_usage_logs      enable row level security;
 
 -- Generic "owner only" policies for every user-owned table.
 do $$
@@ -269,7 +284,7 @@ declare
 begin
   foreach t in array array[
     'user_profile', 'workout_templates', 'template_exercises', 'workouts',
-    'workout_sets', 'body_metrics', 'meals', 'favorite_meals'
+    'workout_sets', 'body_metrics', 'meals', 'favorite_meals', 'ai_usage_logs'
   ]
   loop
     execute format('drop policy if exists "%1$s_select_own" on public.%1$I', t);

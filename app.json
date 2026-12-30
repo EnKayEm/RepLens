@@ -10,12 +10,14 @@
     "backgroundColor": "#09090b",
     "ios": {
       "bundleIdentifier": "com.local.replens",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "supportsTablet": false,
       "requireFullScreen": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIStatusBarStyle": "UIStatusBarStyleLightContent"
+        "UIStatusBarStyle": "UIStatusBarStyleLightContent",
+        "NSCameraUsageDescription": "RepLens potrzebuje dostępu do aparatu, aby robić zdjęcia posiłków do analizy AI oraz skanować kody kreskowe produktów.",
+        "NSPhotoLibraryUsageDescription": "RepLens potrzebuje dostępu do galerii zdjęć, aby wybierać zdjęcia posiłków do analizy kalorii i makroskładników."
       }
     },
     "android": {
@@ -35,6 +37,22 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "RepLens potrzebuje dostępu do aparatu, aby robić zdjęcia posiłków do analizy AI oraz skanować kody kreskowe produktów.",
+          "microphonePermission": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "RepLens potrzebuje dostępu do galerii zdjęć, aby wybierać zdjęcia posiłków do analizy kalorii i makroskładników.",
+          "cameraPermission": "RepLens potrzebuje dostępu do aparatu, aby robić zdjęcia posiłków do analizy AI oraz skanować kody kreskowe produktów.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-splash-screen",
         {

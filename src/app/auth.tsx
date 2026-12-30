@@ -6,12 +6,11 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card } from '@/components/ui';
+import { BareInput, Button, Card } from '@/components/ui';
 import { hapticSelection, hapticSuccess, hapticWarning } from '@/lib/haptics';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -169,21 +168,19 @@ export default function AuthScreen() {
           {/* Email */}
           <View className="gap-1.5">
             <Text className="text-sm font-medium text-zinc-400">Adres e-mail</Text>
-            <View className="min-h-[54px] flex-row items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 px-4">
+            <View className="h-[54px] flex-row items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 px-4">
               <Mail size={18} color={colors.textMuted} />
-              <TextInput
+              <BareInput
                 value={email}
                 onChangeText={setEmail}
                 placeholder="twoj@email.pl"
-                placeholderTextColor={colors.textDim}
-                selectionColor={colors.accent}
-                keyboardAppearance="dark"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
                 textContentType="emailAddress"
                 returnKeyType="next"
-                className="flex-1 text-base text-zinc-50"
+                fontSize={16}
+                className="flex-1"
               />
             </View>
           </View>
@@ -191,22 +188,20 @@ export default function AuthScreen() {
           {/* Password */}
           <View className="gap-1.5">
             <Text className="text-sm font-medium text-zinc-400">Hasło</Text>
-            <View className="min-h-[54px] flex-row items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 px-4">
+            <View className="h-[54px] flex-row items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 px-4">
               <Lock size={18} color={colors.textMuted} />
-              <TextInput
+              <BareInput
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Minimum 6 znaków"
-                placeholderTextColor={colors.textDim}
-                selectionColor={colors.accent}
-                keyboardAppearance="dark"
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 autoCorrect={false}
                 textContentType={mode === 'login' ? 'password' : 'newPassword'}
                 returnKeyType="go"
                 onSubmitEditing={() => void handleSubmit()}
-                className="flex-1 text-base text-zinc-50"
+                fontSize={16}
+                className="flex-1"
               />
               <Pressable
                 accessibilityRole="button"
@@ -249,7 +244,7 @@ export default function AuthScreen() {
         </Card>
 
         <Text className="mt-6 text-center text-xs leading-5 text-zinc-500">
-          Sesja przechowywana szyfrowanie w iOS Keychain (SecureStore).{'\n'}
+          Sesja szyfrowana w iOS Keychain (SecureStore).{'\n'}
           Dane chronione przez Row Level Security w Supabase.
         </Text>
       </ScrollView>

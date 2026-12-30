@@ -1,0 +1,6 @@
+# Supabase CLI configuration for Edge Functions
+# JWT authentication is enforced inside `supabase/functions/ai-nutrition/index.ts`
+# via `supabase.auth.getUser(jwt)` (compatible with both HS256 and new ES256 tokens,
+# while allowing CORS OPTIONS preflight requests).
+[functions.ai-nutrition]
+verify_jwt = false

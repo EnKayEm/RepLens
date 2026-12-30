@@ -18,14 +18,13 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExercisePickerModal } from '@/components/ExercisePickerModal';
 import { RestTimerBar } from '@/components/RestTimerBar';
-import { Badge, Button, Card, EmptyState } from '@/components/ui';
+import { Badge, BareInput, Button, Card, EmptyState } from '@/components/ui';
 import {
   formatClock,
   formatGhost,
@@ -221,15 +220,15 @@ export default function ActiveWorkoutScreen() {
           />
         </View>
 
-        <TextInput
-          value={workout.name}
-          onChangeText={renameWorkout}
-          placeholder="Nazwa treningu"
-          placeholderTextColor={colors.textDim}
-          selectionColor={colors.accent}
-          keyboardAppearance="dark"
-          className="mt-2.5 text-2xl font-extrabold text-zinc-50"
-        />
+        <View className="mt-2 h-10 justify-center">
+          <BareInput
+            value={workout.name}
+            onChangeText={renameWorkout}
+            placeholder="Nazwa treningu"
+            fontSize={22}
+            className="w-full font-extrabold"
+          />
+        </View>
       </View>
 
       {bannerError ? (
@@ -460,49 +459,49 @@ export default function ActiveWorkoutScreen() {
                           </Pressable>
 
                           {/* Load input (decimal-pad supports 6,5 plates or 12,5 kg) */}
-                          <TextInput
-                            value={set.load}
-                            onChangeText={(text) =>
-                              updateSet(ex.key, set.key, { load: sanitizeDecimalInput(text) })
-                            }
-                            placeholder={loadPlaceholder}
-                            placeholderTextColor={colors.textDim}
-                            keyboardType="decimal-pad"
-                            keyboardAppearance="dark"
-                            selectionColor={colors.accent}
-                            selectTextOnFocus
-                            className="h-12 flex-1 rounded-xl border border-zinc-800 bg-surface text-center text-lg font-extrabold text-zinc-50"
-                          />
+                          <View className="h-12 flex-1 justify-center rounded-xl border border-zinc-800 bg-surface px-1.5">
+                            <BareInput
+                              value={set.load}
+                              onChangeText={(text) =>
+                                updateSet(ex.key, set.key, { load: sanitizeDecimalInput(text) })
+                              }
+                              placeholder={loadPlaceholder}
+                              keyboardType="decimal-pad"
+                              selectTextOnFocus
+                              fontSize={18}
+                              className="w-full text-center font-extrabold"
+                            />
+                          </View>
 
                           {/* Reps input */}
-                          <TextInput
-                            value={set.reps}
-                            onChangeText={(text) =>
-                              updateSet(ex.key, set.key, { reps: sanitizeIntegerInput(text, 3) })
-                            }
-                            placeholder={repsPlaceholder}
-                            placeholderTextColor={colors.textDim}
-                            keyboardType="number-pad"
-                            keyboardAppearance="dark"
-                            selectionColor={colors.accent}
-                            selectTextOnFocus
-                            className="h-12 flex-1 rounded-xl border border-zinc-800 bg-surface text-center text-lg font-extrabold text-zinc-50"
-                          />
+                          <View className="h-12 flex-1 justify-center rounded-xl border border-zinc-800 bg-surface px-1.5">
+                            <BareInput
+                              value={set.reps}
+                              onChangeText={(text) =>
+                                updateSet(ex.key, set.key, { reps: sanitizeIntegerInput(text, 3) })
+                              }
+                              placeholder={repsPlaceholder}
+                              keyboardType="number-pad"
+                              selectTextOnFocus
+                              fontSize={18}
+                              className="w-full text-center font-extrabold"
+                            />
+                          </View>
 
                           {/* Optional RIR input */}
-                          <TextInput
-                            value={set.rir}
-                            onChangeText={(text) =>
-                              updateSet(ex.key, set.key, { rir: sanitizeIntegerInput(text, 2) })
-                            }
-                            placeholder="–"
-                            placeholderTextColor={colors.textDim}
-                            keyboardType="number-pad"
-                            keyboardAppearance="dark"
-                            selectionColor={colors.accent}
-                            selectTextOnFocus
-                            className="h-12 w-14 rounded-xl border border-zinc-800 bg-surface text-center text-base font-bold text-zinc-200"
-                          />
+                          <View className="h-12 w-14 justify-center rounded-xl border border-zinc-800 bg-surface px-1">
+                            <BareInput
+                              value={set.rir}
+                              onChangeText={(text) =>
+                                updateSet(ex.key, set.key, { rir: sanitizeIntegerInput(text, 2) })
+                              }
+                              placeholder="–"
+                              keyboardType="number-pad"
+                              selectTextOnFocus
+                              fontSize={16}
+                              className="w-full text-center font-bold text-zinc-200"
+                            />
+                          </View>
 
                           {/* Complete set checkbox */}
                           <Pressable
@@ -562,15 +561,13 @@ export default function ActiveWorkoutScreen() {
           <Text className="text-xs font-bold uppercase tracking-wider text-zinc-500">
             Notatka z treningu
           </Text>
-          <TextInput
+          <BareInput
             value={workout.notes}
             onChangeText={setNotes}
             placeholder="Samopoczucie, ustawienia ławek, uwagi na kolejny raz…"
-            placeholderTextColor={colors.textDim}
-            selectionColor={colors.accent}
-            keyboardAppearance="dark"
             multiline
-            className="min-h-[68px] text-sm text-zinc-100"
+            fontSize={14}
+            className="min-h-[68px] text-zinc-100"
           />
         </Card>
 

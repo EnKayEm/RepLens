@@ -136,28 +136,79 @@ export function Card({ children, className }: { children: ReactNode; className?:
   return <View className={cx('rounded-3xl border border-line bg-surface p-4', className)}>{children}</View>;
 }
 
-/* ---------------------------------- Input --------------------------------- */
+/* -------------------------------- BareInput ------------------------------- */
 
-interface InputProps extends TextInputProps {
-  label?: string;
-  hint?: string;
+export interface BareInputProps extends TextInputProps {
+  fontSize?: number;
   className?: string;
 }
 
-export function Input({ label, hint, className, ...rest }: InputProps) {
+/**
+ * iOS-safe TextInput wrapper for NativeWind v4.
+ * Single-line UITextField clips descenders ("g", "y") and shifts text below the caret
+ * whenever Tailwind's `text-*` / `leading-*` / `py-*` classes inject `lineHeight` or vertical padding.
+ * Never pass Tailwind `text-sm|base|lg|xl|2xl`, `leading-*`, or `py-*` to single-line inputs;
+ * pass `fontSize` instead and place inside a fixed-height `justify-center` View.
+ */
+export function BareInput({ fontSize = 16, multiline, style, className, ...rest }: BareInputProps) {
+  return (
+    <TextInput
+      placeholderTextColor={colors.textDim}
+      selectionColor={colors.accent}
+      keyboardAppearance="dark"
+      multiline={multiline}
+      textAlignVertical={multiline ? 'top' : 'center'}
+      style={[
+        multiline
+          ? { fontSize }
+          : {
+              fontSize,
+              paddingTop: 0,
+              paddingBottom: 0,
+              lineHeight: undefined,
+            },
+        style,
+      ]}
+      className={cx('text-zinc-50', className)}
+      {...rest}
+    />
+  );
+}
+
+/* ---------------------------------- Input --------------------------------- */
+
+interface InputProps extends BareInputProps {
+  label?: string;
+  hint?: string;
+  containerClassName?: string;
+}
+
+export function Input({
+  label,
+  hint,
+  className,
+  containerClassName,
+  multiline,
+  fontSize = 16,
+  ...rest
+}: InputProps) {
   return (
     <View className="gap-1.5">
       {label ? <Text className="text-sm font-medium text-zinc-400">{label}</Text> : null}
-      <TextInput
-        placeholderTextColor={colors.textDim}
-        selectionColor={colors.accent}
-        keyboardAppearance="dark"
+      <View
         className={cx(
-          'min-h-[52px] rounded-2xl border border-zinc-800 bg-surface px-4 text-base text-zinc-50',
-          className,
+          'rounded-2xl border border-zinc-800 bg-surface px-4',
+          multiline ? 'min-h-[88px] py-3' : 'h-[52px] justify-center',
+          containerClassName,
         )}
-        {...rest}
-      />
+      >
+        <BareInput
+          multiline={multiline}
+          fontSize={fontSize}
+          className={cx(multiline ? 'min-h-[60px]' : 'w-full', className)}
+          {...rest}
+        />
+      </View>
       {hint ? <Text className="text-xs text-zinc-500">{hint}</Text> : null}
     </View>
   );

@@ -8,12 +8,11 @@ import {
   RefreshControl,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import { Header } from '@/components/Header';
-import { Badge, Button, Chip, EmptyState } from '@/components/ui';
+import { Badge, BareInput, Button, Chip, EmptyState } from '@/components/ui';
 import { pluralizeExercises, unitShort } from '@/lib/format';
 import { hapticSelection } from '@/lib/haptics';
 import { MUSCLE_GROUPS, muscleLabel } from '@/lib/muscles';
@@ -83,14 +82,12 @@ export default function ExercisesLibraryScreen() {
       <View className="px-4 pt-3">
         <View className="h-12 flex-row items-center gap-2.5 rounded-2xl border border-zinc-800 bg-surface px-3.5">
           <Search size={18} color={colors.textMuted} />
-          <TextInput
+          <BareInput
             value={query}
             onChangeText={setQuery}
             placeholder="Szukaj po nazwie, mięśniu lub maszynie…"
-            placeholderTextColor={colors.textDim}
-            selectionColor={colors.accent}
-            keyboardAppearance="dark"
-            className="flex-1 text-base text-zinc-50"
+            fontSize={16}
+            className="flex-1"
           />
           {query ? (
             <Pressable onPress={() => setQuery('')} hitSlop={10}>
